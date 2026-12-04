@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ossos de Napier · Calcular com as Mãos</title>
+<meta name="description" content="Simulador dos ossos de Napier: multiplicar, dividir, conferir e extrair a raiz quadrada com as varetas, como descrito por John Napier na Rabdologiae (1617). Recurso educacional Calcular com as Mãos (PROFMAT/UFMT).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+:root{
+  --ground:#E8EBEE; --paper:#F7F8F9; --ink:#1E2530; --muted:#5B6673; --line:#CBD2DA;
+  --bone:#F2EAD8; --bone-edge:#B9A77F; --bone-ink:#2B2217; --bone-faint:#B7A88A;
+  --index:#DCE3EC; --accent:#2F4B7C; --accent-soft:#DDE5F2;
+  --row:#F5DB9B; --diag:#E39A2E; --ok:#2E6B4A;
+  --display:"IM Fell English SC", "Iowan Old Style", Georgia, serif;
+  --body:"Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#12161B; --paper:#1A2027; --ink:#E4E8ED; --muted:#98A3B0; --line:#2E3742;
+    --bone:#D8CDB3; --bone-edge:#877A5E; --bone-ink:#1D170F; --bone-faint:#9C8F74;
+    --index:#2A3440; --accent:#93ADDD; --accent-soft:#243249;
+    --row:#E6C475; --diag:#F0A43A; --ok:#7CC39B;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#12161B; --paper:#1A2027; --ink:#E4E8ED; --muted:#98A3B0; --line:#2E3742;
+  --bone:#D8CDB3; --bone-edge:#877A5E; --bone-ink:#1D170F; --bone-faint:#9C8F74;
+  --index:#2A3440; --accent:#93ADDD; --accent-soft:#243249;
+  --row:#E6C475; --diag:#F0A43A; --ok:#7CC39B;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding-inline:16px;padding-block:24px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(2rem,4.5vw,2.9rem);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+header .src{font-style:italic}
+.bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end}
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.tabs button{font:inherit;font-weight:500;border:0;background:transparent;color:var(--muted);padding:8px 16px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--paper)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field input{font:inherit;font-size:1.25rem;font-variant-numeric:tabular-nums lining-nums;width:10ch;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.field input.wide{width:13ch}
+.op{font-family:var(--display);font-size:1.6rem;padding-bottom:6px;color:var(--muted)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px}
+.panel h2{font-family:var(--display);font-weight:400;font-size:1.35rem;margin:0 0 4px}
+.cap{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.board{overflow-x:auto;padding-bottom:4px}
+.board svg{display:block}
+svg text{font-family:var(--body);font-variant-numeric:tabular-nums lining-nums}
+.rod{fill:var(--bone);stroke:var(--bone-edge);stroke-width:1}
+.idx{fill:var(--index);stroke:var(--line)}
+.tri{fill:transparent;transition:fill .2s}
+.on .tri,.on .cellbg{fill:var(--row)}
+.tri.hot{fill:var(--diag)}
+.dl{stroke:var(--bone-edge);stroke-width:1}
+.num{fill:var(--bone-ink);font-size:17px;font-weight:500}
+.num.z{fill:var(--bone-faint);font-weight:400}
+.head{fill:var(--bone-ink);font-size:20px;font-weight:700}
+.ihead{fill:var(--muted);font-size:14px;font-weight:700}
+.inum{fill:var(--ink);font-size:17px;font-weight:700}
+.read{fill:var(--muted);font-size:15px}
+.read.on{fill:var(--ink);font-weight:700}
+.readbg{fill:transparent}
+.readbg.on{fill:var(--accent-soft)}
+.eq{font-size:1.5rem;font-variant-numeric:tabular-nums lining-nums;margin:0 0 12px}
+.eq b{color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{font:inherit;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.diags{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.diags button{font:inherit;width:100%;text-align:left;display:grid;grid-template-columns:7.5rem 1fr auto;gap:8px;align-items:baseline;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;font-variant-numeric:tabular-nums lining-nums}
+.diags button:hover,.diags button[aria-pressed="true"]{border-color:var(--diag);background:color-mix(in srgb,var(--diag) 14%,transparent)}
+.diags .lbl{color:var(--muted);font-size:.85rem}
+.diags .out{font-weight:700}
+.diags .muted{color:var(--muted);font-style:italic}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:500;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:6px;padding:5px 14px;cursor:pointer}
+.btn:hover{background:var(--accent-soft)}
+.partial{margin:4px 0 0;font-size:1.05rem}
+.partial b{font-variant-numeric:tabular-nums}
+.sum{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sum h3,.steps h3{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:700}
+.add{display:inline-grid;font-size:1.15rem;font-variant-numeric:tabular-nums lining-nums;text-align:right;gap:2px}
+.add span.pad{color:var(--muted);opacity:.55}
+.add .note{font-size:.8rem;color:var(--muted);margin-left:12px;text-align:left}
+.add .ln{display:flex;justify-content:flex-end;align-items:baseline}
+.add .tot{border-top:2px solid var(--ink);padding-top:2px;font-weight:700;color:var(--accent)}
+.check{color:var(--ok);font-size:.9rem;margin:8px 0 0}
+.steps ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.steps button{font:inherit;width:100%;text-align:left;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer;font-variant-numeric:tabular-nums lining-nums}
+.steps button[aria-pressed="true"],.steps button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.steps .skip{color:var(--muted);font-size:.9rem;padding:2px 10px}
+.err{color:#B3261E;font-weight:500}
+.how{color:var(--muted);font-size:.92rem;max-width:72ch}
+.how p{margin:0 0 6px}
+@media (prefers-reduced-motion:reduce){.tri{transition:none}}
+.chk{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px;font-variant-numeric:tabular-nums lining-nums}
+.chk b{color:var(--accent)}
+footer{color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:12px}
+footer a{color:var(--accent)}
+.field select{font:inherit;font-size:1.25rem;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.tabs{flex-wrap:wrap}
+svg.rz text{fill:var(--bone-ink);font-size:16px;text-anchor:middle}
+#explain{overflow-wrap:anywhere;min-width:0}
+#explain>ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+#explain>ol button{font:inherit;width:100%;text-align:left;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:8px 10px;cursor:pointer}
+#explain>ol button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Ossos de Napier</h1>
+    <p>Monte as varetas, escolha a linha e leia as diagonais da direita para a esquerda, como descrito por John Napier na <span class="src">Rabdologiae</span> (Edimburgo, 1617). No modo <em>Conferir</em>, vire as varetas e refaça o produto pelo caminho do próprio Napier.</p>
+  </header>
+
+  <div class="bar">
+    <div class="tabs" role="group" aria-label="Operação">
+      <button id="tab-mul" aria-pressed="true">Multiplicar</button>
+      <button id="tab-div" aria-pressed="false">Dividir</button>
+      <button id="tab-chk" aria-pressed="false">Conferir</button>
+      <button id="tab-raiz" aria-pressed="false">Raiz quadrada</button>
+    </div>
+    <div class="row" id="in-mul">
+      <div class="field"><label for="a">Multiplicando</label><input id="a" class="wide" inputmode="numeric" value="486" maxlength="8"></div>
+      <span class="op">×</span>
+      <div class="field"><label for="b">Multiplicador</label><input id="b" inputmode="numeric" value="37" maxlength="4"></div>
+    </div>
+    <div class="row" id="in-div" hidden>
+      <div class="field"><label for="n">Dividendo</label><input id="n" class="wide" inputmode="numeric" value="17982" maxlength="12"></div>
+      <span class="op">÷</span>
+      <div class="field"><label for="d">Divisor</label><input id="d" inputmode="numeric" value="486" maxlength="6"></div>
+    </div>
+    <div class="row" id="in-raiz" hidden>
+      <div class="field"><label for="rn">Radicando</label><input id="rn" class="wide" inputmode="decimal" value="186624" maxlength="24"></div>
+      <div class="field"><label for="rc">Casas decimais</label><select id="rc"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2 id="board-title">Varetas</h2>
+      <p class="cap" id="board-cap"></p>
+      <div class="board" id="board"></div>
+    </section>
+    <section class="panel" id="explain" aria-live="polite"></section>
+  </div>
+
+  <section class="how">
+    <p><strong>Como ler uma vareta.</strong> Cada vareta traz a tabuada de um algarismo. Na linha <em>k</em>, a diagonal separa as dezenas (triângulo de cima) das unidades (triângulo de baixo) do produto.</p>
+    <p><strong>Multiplicar.</strong> Encoste as varetas dos algarismos do multiplicando ao índice (o índice com os números de 1 a 9 é um acréscimo moderno; não existe no jogo de Napier). Para cada algarismo do multiplicador, leia a linha correspondente somando as faixas diagonais; depois some os produtos parciais deslocados.</p>
+    <p><strong>Dividir.</strong> Monte o divisor. As nove linhas dão de uma vez a tabela dos seus múltiplos, e cada algarismo do quociente é o maior múltiplo que cabe no resto parcial.</p>
+    <p><strong>Conferir.</strong> Nas varetas de Napier, faces opostas trazem algarismos que somam 9. Virando as varetas do multiplicando <em>N</em>, aparece o complemento a nove <em>N′</em>. Como <em>N</em> + <em>N′</em> + 1 é 1 seguido de zeros, o produto <em>N</em> × <em>M</em> é <em>M</em> seguido desses zeros menos (<em>N′</em> + 1) × <em>M</em>: a mesma conta, feita com outros números.</p>
+    <p><strong>Raiz quadrada.</strong> Use as varetas com a lâmina da raiz, nestes passos:</p>
+    <p><strong>1.</strong> Separe o radicando em pares de algarismos a partir da vírgula.</p>
+  <p><strong>2.</strong> Monte nas varetas o <em>dobro da raiz já encontrada</em> e encoste a lâmina à direita. A lâmina traz, em cada linha d: d², 2d e d.</p>
+  <p><strong>3.</strong> A leitura da linha d vale (20 × raiz + d) × d. Escolha a maior que cabe no resto parcial: d é o próximo algarismo.</p>
+  <p><strong>4.</strong> Subtraia, baixe o par seguinte e repita.</p>
+  </section>
+
+  <footer>
+    <p><strong>Calcular com as Mãos</strong>: aparatos históricos de cálculo para a sala de aula. Recurso educacional do PROFMAT, Universidade Federal de Mato Grosso, 2026. Vitor Mendes da Silva e Reinaldo de Marchi. Material para imprimir: <a href="caderno-do-aluno.pdf">caderno do aluno (PDF)</a>. Licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>.</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const S = {mode:'mul', rowIdx:1, diag:null, step:null, timer:null};
+  const PLACES = ['unidades','dezenas','centenas','milhares'];
+  const fmt = v => BigInt(v).toLocaleString('pt-BR');
+  const clean = (el,max) => { const v = el.value.replace(/\D/g,'').slice(0,max); if (v!==el.value) el.value=v; return v; };
+
+  function stopAnim(){ if(S.timer){ clearInterval(S.timer); S.timer=null; } }
+  // virar as varetas: cada algarismo vira o seu complemento a nove
+  const flip = s => [...s].map(c=>9-Number(c)).join('');
+  const curA = () => { const A=clean($('a'),8); return S.mode==='chk' ? flip(A) : A; };
+
+  // ---------- SVG board ----------
+  function board(digs, opt){
+    const W=52, G=4, IW=40, HH=36, n=digs.length;
+    const readW = opt.read ? 96 : 0;
+    const width = IW + G + n*(W+G) + readW + 2, height = HH + 9*W + 2;
+    let s = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Varetas ${digs.join(', ')}">`;
+    // index rod
+    s += `<rect class="idx" x="1" y="1" width="${IW-2}" height="${height-2}" rx="4"/>`;
+    s += `<text class="ihead" x="${IW/2}" y="24" text-anchor="middle">×</text>`;
+    for(let r=1;r<=9;r++) s += `<text class="inum" x="${IW/2}" y="${HH+(r-1)*W+W/2+6}" text-anchor="middle">${r}</text>`;
+    digs.forEach((d,j)=>{
+      const x = IW + G + j*(W+G);
+      s += `<rect class="rod" x="${x}" y="1" width="${W}" height="${height-2}" rx="4"/>`;
+      s += `<text class="head" x="${x+W/2}" y="26" text-anchor="middle">${d}</text>`;
+      s += `<line class="dl" x1="${x}" y1="${HH}" x2="${x+W}" y2="${HH}"/>`;
+      for(let r=1;r<=9;r++){
+        const y = HH + (r-1)*W, p=d*r, t=Math.floor(p/10), u=p%10;
+        const on = opt.row===r;
+        const hotT = on && opt.hot && opt.hot.some(h=>h.cell===j&&h.part==='t');
+        const hotU = on && opt.hot && opt.hot.some(h=>h.cell===j&&h.part==='u');
+        s += `<g${on?' class="on"':''}>`;
+        s += `<polygon class="tri${hotT?' hot':''}" points="${x},${y} ${x+W},${y} ${x},${y+W}"/>`;
+        s += `<polygon class="tri${hotU?' hot':''}" points="${x+W},${y} ${x+W},${y+W} ${x},${y+W}"/>`;
+        s += `</g>`;
+        if(r<9) s += `<line class="dl" x1="${x}" y1="${y+W}" x2="${x+W}" y2="${y+W}"/>`;
+        s += `<line class="dl" x1="${x+W}" y1="${y}" x2="${x}" y2="${y+W}"/>`;
+        s += `<text class="num${t===0?' z':''}" x="${x+W*0.3}" y="${y+W*0.42}" text-anchor="middle">${t}</text>`;
+        s += `<text class="num" x="${x+W*0.7}" y="${y+W*0.84}" text-anchor="middle">${u}</text>`;
+      }
+    });
+    if(opt.read){
+      const x0 = IW + G + n*(W+G) + 6;
+      for(let r=1;r<=9;r++){
+        const y = HH + (r-1)*W, on = opt.row===r;
+        s += `<rect class="readbg${on?' on':''}" x="${x0}" y="${y+8}" width="${readW-8}" height="${W-16}" rx="4"/>`;
+        s += `<text class="read${on?' on':''}" x="${x0+readW-16}" y="${y+W/2+5}" text-anchor="end">${fmt(opt.read[r-1])}</text>`;
+      }
+    }
+    return s + `</svg>`;
+  }
+
+  // ---------- Multiplication ----------
+  function readRow(digs, r){
+    const n=digs.length, t=digs.map(d=>Math.floor(d*r/10)), u=digs.map(d=>d*r%10);
+    let carry=0; const diags=[];
+    for(let k=0;k<=n;k++){
+      const terms=[];
+      if(k<=n-1) terms.push({v:u[n-1-k], cell:n-1-k, part:'u'});
+      if(k>=1) terms.push({v:t[n-k], cell:n-k, part:'t'});
+      const cin=carry, sum=terms.reduce((a,b)=>a+b.v,0)+cin;
+      diags.push({k,terms,cin,sum,digit:sum%10});
+      carry=Math.floor(sum/10);
+    }
+    const res = diags.map(d=>d.digit).reverse().join('').replace(/^0+(?=\d)/,'');
+    return {diags,res};
+  }
+
+  function renderMul(){
+    const A0=clean($('a'),8), B=clean($('b'),4), chk=S.mode==='chk';
+    const A = chk ? flip(A0) : A0;
+    const ex=$('explain');
+    $('board-title').textContent = chk ? 'Varetas viradas do multiplicando' : 'Varetas do multiplicando';
+    if(!A||!B){ $('board').innerHTML=''; $('board-cap').textContent=''; ex.innerHTML='<p class="err">Digite o multiplicando e o multiplicador (apenas algarismos).</p>'; return; }
+    const digs=[...A].map(Number), bd=[...B].map(Number), m=bd.length;
+    if(S.rowIdx>=m) S.rowIdx=m-1;
+    const r=bd[S.rowIdx], place=m-1-S.rowIdx;
+    const info = r>0 ? readRow(digs,r) : null;
+    const hot = (info && S.diag!==null && info.diags[S.diag]) ? info.diags[S.diag].terms : null;
+    $('board').innerHTML = board(digs,{row:r||null, hot});
+    $('board-cap').textContent = (chk ? `Varetas de ${A0} viradas: cada algarismo foi trocado pelo do outro lado da vareta, que soma 9 com ele, e aparece ${A}. ` : `Varetas ${digs.join(' · ')} encostadas ao índice. `) + (r ? `Linha ${r} destacada.` : 'Algarismo 0: nenhuma linha a ler.');
+
+    const total = BigInt(A)*BigInt(B);
+    let h = `<h2>${chk?'Leitura com as varetas viradas':'Leitura'}</h2><p class="eq">${fmt(A)} × ${fmt(B)} = <b>${fmt(total)}</b></p>`;
+    h += `<div class="chips" role="group" aria-label="Algarismo do multiplicador">`;
+    bd.forEach((d,i)=>{ const pl=PLACES[m-1-i]||''; h+=`<button class="chip" data-i="${i}" aria-pressed="${i===S.rowIdx}">× ${d} <small>(${pl})</small></button>`; });
+    h += `</div>`;
+    if(info){
+      h += `<ul class="diags">`;
+      info.diags.forEach((dg,k)=>{
+        const lead = k===digs.length && dg.sum===0;
+        let expr = dg.terms.map(t=>t.v).join(' + ');
+        if(dg.cin) expr += ` + <em>vai ${dg.cin}</em>`;
+        if(dg.terms.length>1||dg.cin) expr += ` = ${dg.sum}`;
+        const out = lead ? `<span class="muted">zero à esquerda</span>` : `<span class="out">escreve ${dg.digit}</span>`;
+        const lbl = k===0 ? '1ª diagonal (dir.)' : `${k+1}ª diagonal`;
+        h += `<li><button data-k="${k}" aria-pressed="${S.diag===k}"><span class="lbl">${lbl}</span><span>${expr}</span>${out}</button></li>`;
+      });
+      h += `</ul><div class="row"><button class="btn" id="anim">${S.timer?'Parar':'Animar diagonais'}</button></div>`;
+      h += `<p class="partial">Produto parcial: ${fmt(A)} × ${r} = <b>${fmt(info.res)}</b>` + (place?`, deslocado ${place} casa${place>1?'s':''} (${PLACES[place]})`:'') + `</p>`;
+    } else {
+      h += `<p class="partial">Produto parcial: ${fmt(A)} × 0 = <b>0</b></p>`;
+    }
+    // addition
+    h += `<div class="sum"><h3>Soma dos produtos parciais</h3><div class="add">`;
+    bd.slice().reverse().forEach((d,p)=>{
+      const pp = (BigInt(A)*BigInt(d)).toString();
+      h += `<div class="ln"><span>${pp}</span><span class="pad">${'0'.repeat(p)}</span><span class="note">× ${d}</span></div>`;
+    });
+    h += `<div class="ln tot"><span>${total.toString()}</span><span class="note">&nbsp;</span></div></div>`;
+    h += `<p class="check">Confere: ${fmt(A)} × ${fmt(B)} = ${fmt(total)}</p></div>`;
+    if(chk){
+      // N × M = M·10^k − (N′ + 1)·M  (dissertação, Proposição da verificação por complemento)
+      const k=A0.length, N=BigInt(A0), Nf=BigInt(A), M=BigInt(B);
+      const plus=total+M, big=M*(10n**BigInt(k)), res=big-plus, direct=N*M;
+      h += `<div class="sum"><h3>Conferência de Napier</h3><ol class="chk">`
+        + `<li>${fmt(A0)} + ${fmt(A)} = ${fmt('9'.repeat(k))}: cada algarismo, somado com o do outro lado, dá 9.</li>`
+        + `<li>Com as varetas viradas: ${fmt(A)} × ${fmt(B)} = ${fmt(total)}.</li>`
+        + `<li>Mais uma vez o multiplicador: (${fmt(A)} + 1) × ${fmt(B)} = ${fmt(total)} + ${fmt(M)} = ${fmt(plus)}.</li>`
+        + `<li>${fmt(B)} seguido de ${k} zero${k>1?'s':''}: ${fmt(big)}.</li>`
+        + `<li>${fmt(big)} − ${fmt(plus)} = <b>${fmt(res)}</b>.</li></ol>`
+        + `<p class="check">Multiplicação direta: ${fmt(A0)} × ${fmt(B)} = ${fmt(direct)}. ${res===direct?'Os dois caminhos dão o mesmo resultado.':'Os dois caminhos não dão o mesmo resultado!'}</p></div>`;
+    }
+    ex.innerHTML=h;
+
+    ex.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ stopAnim(); S.rowIdx=+b.dataset.i; S.diag=null; renderMul(); });
+    ex.querySelectorAll('.diags button').forEach(b=>{
+      b.onclick=()=>{ stopAnim(); S.diag = S.diag===+b.dataset.k ? null : +b.dataset.k; renderMul(); };
+    });
+    const an=$('anim');
+    if(an) an.onclick=()=>{
+      if(S.timer){ stopAnim(); renderMul(); return; }
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      S.diag=0;
+      S.timer=setInterval(()=>{
+        const cur=readRow([...curA()].map(Number), [...clean($('b'),4)].map(Number)[S.rowIdx]||1);
+        if(S.diag>=cur.diags.length-1){ stopAnim(); } else S.diag++;
+        renderMul();
+      }, reduce?1600:1000);
+      renderMul();
+    };
+  }
+
+  // ---------- Division ----------
+  function renderDiv(){
+    const N=clean($('n'),12), D=clean($('d'),6);
+    const ex=$('explain');
+    $('board-title').textContent='Varetas do divisor';
+    if(!N||!D||BigInt(D)===0n){ $('board').innerHTML=''; $('board-cap').textContent=''; ex.innerHTML='<p class="err">Digite o dividendo e um divisor diferente de zero.</p>'; return; }
+    const Db=BigInt(D), digs=[...String(Db)].map(Number);
+    const mult=[...Array(9)].map((_,i)=>BigInt(i+1)*Db);
+    let rem=0n, q='', steps=[];
+    [...N].forEach((c,i)=>{
+      rem = rem*10n + BigInt(c);
+      let qd=0; for(let r=9;r>=1;r--) if(BigInt(r)*Db<=rem){ qd=r; break; }
+      const started = q!=='' || qd>0;
+      if(started) q+=qd;
+      const rest = rem - BigInt(qd)*Db;
+      steps.push({i,c,cur:rem,qd,rest,lead:!started});
+      rem=rest;
+    });
+    if(q==='') q='0';
+    if(S.step===null || S.step>=steps.length){ S.step = steps.findIndex(s=>!s.lead); if(S.step<0) S.step=null; }
+    const st = S.step!==null ? steps[S.step] : null;
+    $('board').innerHTML = board(digs,{row: st&&st.qd?st.qd:null, read:mult});
+    $('board-cap').textContent = `Varetas ${digs.join(' · ')}. A coluna à direita traz a leitura de cada linha: os múltiplos de ${fmt(D)}.`;
+
+    let h = `<h2>Divisão passo a passo</h2><p class="eq">${fmt(N)} ÷ ${fmt(D)} = <b>${fmt(q)}</b>, resto <b>${fmt(rem)}</b></p>`;
+    h += `<div class="steps"><h3>Cada algarismo do quociente</h3><ol>`;
+    steps.forEach((s,k)=>{
+      if(s.lead){ h+=`<li class="skip">Baixa ${s.c}: ${fmt(s.cur)} &lt; ${fmt(D)}, ainda não há algarismo no quociente.</li>`; return; }
+      const txt = s.qd
+        ? `Resto parcial <b>${fmt(s.cur)}</b>: maior linha que cabe é a ${s.qd} (${fmt(BigInt(s.qd)*Db)}). Quociente recebe <b>${s.qd}</b>, sobra ${fmt(s.rest)}.`
+        : `Resto parcial <b>${fmt(s.cur)}</b> &lt; ${fmt(D)}: quociente recebe <b>0</b>, sobra ${fmt(s.rest)}.`;
+      h += `<li><button data-s="${k}" aria-pressed="${S.step===k}">${txt}</button></li>`;
+    });
+    h += `</ol></div><p class="check">Confere: ${fmt(D)} × ${fmt(q)} + ${fmt(rem)} = ${fmt(Db*BigInt(q)+rem)}</p>`;
+    ex.innerHTML=h;
+    ex.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>{ S.step=+b.dataset.s; renderDiv(); });
+  }
+
+  // ---------- Square root ----------
+  const raiz=(function(){
+
+const fmt=v=>v.toLocaleString('pt-BR');
+let sel=0, diag=null, timer=null;
+function parar(){clearInterval(timer);timer=null;diag=null;}
+
+// a lâmina (d²) funciona como mais uma vareta à direita das varetas do dobro
+function diagonais(s){
+  const v=(s.dobro?[...String(s.dobro)].map(n=>n*s.d):[]).concat(s.d*s.d), n=v.length;
+  let vai=0; const lista=[];
+  for(let k=0;k<=n;k++){
+    const termos=[];
+    if(k<n) termos.push({cel:n-1-k,parte:'u',v:v[n-1-k]%10});
+    if(k>0) termos.push({cel:n-k,parte:'t',v:Math.floor(v[n-k]/10)});
+    const soma=termos.reduce((a,t)=>a+t.v,vai);
+    lista.push({termos,vem:vai,soma,alg:soma%10});
+    vai=Math.floor(soma/10);
+  }
+  return lista;
+}
+
+function extrair(texto,casas){
+  const m=texto.trim().match(/^(\d+)(?:[,.](\d*))?$/);
+  if(!m) return null;
+  let int=m[1].replace(/^0+(?=\d)/,''), dec=m[2]||'';
+  if(int.length%2) int='0'+int;
+  const usado=dec.slice(0,2*casas).padEnd(2*casas,'0');
+  const truncado=/[1-9]/.test(dec.slice(2*casas));
+  const pares=(int+usado).match(/\d\d/g);
+  let p=0n, resto=0n; const passos=[];
+  for(const par of pares){
+    const atual=resto*100n+BigInt(par);
+    const leituras=[1,2,3,4,5,6,7,8,9].map(d=>(20n*p+BigInt(d))*BigInt(d));
+    let d=0; while(d<9 && leituras[d]<=atual) d++;
+    const sub=d?leituras[d-1]:0n;
+    resto=atual-sub;
+    passos.push({par,atual,dobro:2n*p,d,sub,resto,leituras});
+    p=p*10n+BigInt(d);
+  }
+  let raiz=p.toString().padStart(casas+1,'0');
+  if(casas) raiz=raiz.slice(0,-casas)+','+raiz.slice(-casas);
+  return {passos,raiz,p,resto,truncado,int:int.length/2};
+}
+
+function tabuleiro(s){
+  const H=44,T=36,I=36,P=150,digs=s.dobro?[...String(s.dobro)].map(Number):[];
+  const xp=I+digs.length*(H+4)+4, R=Math.max(90,String(s.leituras[8]).length*10+20);
+  const W=xp+P+R, A=T+9*H+2;
+  const txt=(x,y,v,extra='')=>`<text x="${x}" y="${y}" ${extra}>${v}</text>`;
+  const ret=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="var(--bone-edge)"/>`;
+  const lin=(a,b,c,d)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--bone-edge)"/>`;
+  let g=`<svg class="rz" width="${W}" height="${A}" viewBox="0 0 ${W} ${A}" role="img" aria-label="Varetas do dobro da raiz e lâmina quadrada">`;
+  g+=ret(0,0,W,A,'var(--bone)');
+  if(s.d) g+=ret(0,T+(s.d-1)*H,W,H,'var(--row)');
+  if(s.d && diag!==null) diagonais(s)[diag].termos.forEach(t=>{
+    const x=t.cel<digs.length?I+t.cel*(H+4):xp+26, y=T+(s.d-1)*H;
+    const pts=t.parte==='t'?[[x,y],[x+H,y],[x,y+H]]:[[x+H,y],[x+H,y+H],[x,y+H]];
+    g+=`<polygon points="${pts.join(' ')}" fill="#E39A2E"/>`;
+  });
+  digs.forEach((n,j)=>{
+    const x=I+j*(H+4);
+    g+=txt(x+H/2,24,n,'font-weight="700"')+lin(x,0,x,A)+lin(x+H,0,x+H,A);
+    for(let r=1;r<=9;r++){
+      const y=T+(r-1)*H,v=n*r;
+      g+=lin(x,y,x+H,y)+lin(x+H,y,x,y+H)+txt(x+13,y+19,Math.floor(v/10))+txt(x+31,y+37,v%10);
+    }
+  });
+  g+=lin(xp,0,xp,A)+lin(xp+P,0,xp+P,A)+txt(xp+35,24,'d²')+txt(xp+95,24,'2d')+txt(xp+132,24,'d')+txt(xp+P+R/2,24,'leitura');
+  for(let r=1;r<=9;r++){
+    const y=T+(r-1)*H,q=r*r;
+    g+=lin(0,y,W,y)+txt(I/2,y+28,r,'font-weight="700"');
+    g+=lin(xp+70,y,xp+70-H,y+H)+txt(xp+39,y+19,Math.floor(q/10))+txt(xp+57,y+37,q%10);
+    g+=txt(xp+95,y+28,2*r)+txt(xp+132,y+28,r);
+    g+=txt(xp+P+R/2,y+28,fmt(s.leituras[r-1]),r===s.d?'font-weight="700"':'');
+  }
+  return g+'</svg>';
+}
+
+function leitura(s){
+  if(!s.d) return '<p>Algarismo 0: não há linha para animar neste passo.</p>';
+  const lista=diagonais(s);
+  let h=`<h2>Leitura da linha ${s.d}</h2><p><button class="btn" id="anim">${timer?'Parar':'Animar diagonais'}</button></p><ul>`;
+  let parcial='';
+  lista.forEach((x,k)=>{
+    if(diag===null||k>diag) return;
+    parcial=x.alg+parcial;
+    h+=`<li>${k+1}ª diagonal (da direita): ${x.termos.map(t=>t.v).join(' + ')}${x.vem?` + vai ${x.vem}`:''} = ${x.soma}, escreve <b>${x.alg}</b></li>`;
+  });
+  h+='</ul>';
+  if(parcial) h+=`<p>${diag===lista.length-1?'Leitura completa':'Leitura até aqui'}: <b>${diag===lista.length-1?fmt(BigInt(parcial)):parcial}</b></p>`;
+  return h;
+}
+
+function animar(){
+  if(timer){parar();desenhar();return;}
+  diag=0;
+  const total=diagonais(extrair($('rn').value,+$('rc').value).passos[sel]).length;
+  timer=setInterval(()=>{
+    if(diag<total-1) diag++;
+    if(diag===total-1){clearInterval(timer);timer=null;}
+    desenhar();
+  },1200);
+  desenhar();
+}
+
+function desenhar(){
+  $('board-title').textContent='Varetas e lâmina';
+  const r=extrair($('rn').value,+$('rc').value);
+  if(!r){ $('board').innerHTML=$('board-cap').textContent=''; $('explain').innerHTML='<p class="err">Digite um número não negativo, por exemplo 186624 ou 2,5.</p>'; return; }
+  if(sel>=r.passos.length) sel=0;
+  const s=r.passos[sel];
+  $('board').innerHTML=tabuleiro(s);
+  $('board-cap').textContent=(s.dobro?`Varetas de ${fmt(s.dobro)} (dobro da raiz parcial) e lâmina à direita.`:'Primeiro passo: apenas a lâmina.')+(s.d?` Linha ${s.d} destacada.`:' Nenhuma linha cabe: algarismo 0.');
+  const exata=r.resto===0n&&!r.truncado;
+  const esc=10n**BigInt(2*+$('rc').value);
+  let h=`<h2>Passo a passo</h2><p class="eq">√${$('rn').value.trim().replace('.',',')} ${exata?'=':'≈'} <strong>${r.raiz}</strong></p>`;
+  h+=`<p>${exata?'Raiz exata.':'Valor truncado (por falta) nas casas escolhidas.'}</p><ol>`;
+  r.passos.forEach((x,i)=>{
+    h+=`<li><button data-i="${i}" aria-pressed="${i===sel}">${i===r.int?'<em>(após a vírgula)</em> ':''}Par ${x.par} → resto parcial <b>${fmt(x.atual)}</b>. Algarismo <b>${x.d}</b>; ${fmt(x.atual)} − ${fmt(x.sub)} = ${fmt(x.resto)}</button></li>`;
+  });
+  h+=`</ol>${leitura(s)}<p>Conferência (sem a vírgula): ${fmt(r.p)}² + ${fmt(r.resto)} = ${fmt(r.p*r.p+r.resto)}${esc>1n?`, o radicando multiplicado por ${fmt(esc)}`:''}${r.truncado?' (casas excedentes desprezadas)':''}.</p>`;
+  $('explain').innerHTML=h;
+  $('explain').querySelectorAll('ol button').forEach(b=>b.onclick=()=>{parar();sel=+b.dataset.i;desenhar();});
+  if(s.d) $('explain').querySelector('#anim').onclick=animar;
+}
+$('rn').oninput=$('rc').onchange=()=>{parar();sel=0;desenhar();};
+
+  return {desenhar,parar};
+  })();
+
+  function render(){ S.mode==='raiz' ? raiz.desenhar() : S.mode==='div' ? renderDiv() : renderMul(); }
+
+  function setMode(m){
+    stopAnim(); raiz.parar(); S.mode=m;
+    $('tab-raiz').setAttribute('aria-pressed', m==='raiz');
+    $('in-raiz').hidden = m!=='raiz';
+    $('tab-mul').setAttribute('aria-pressed', m==='mul');
+    $('tab-div').setAttribute('aria-pressed', m==='div');
+    $('tab-chk').setAttribute('aria-pressed', m==='chk');
+    $('in-mul').hidden = m==='div'||m==='raiz'; $('in-div').hidden = m!=='div';
+    render();
+  }
+  $('tab-mul').onclick=()=>setMode('mul');
+  $('tab-div').onclick=()=>setMode('div');
+  $('tab-chk').onclick=()=>setMode('chk');
+  $('a').oninput=()=>{ stopAnim(); S.diag=null; renderMul(); };
+  $('b').oninput=()=>{ stopAnim(); S.diag=null; S.rowIdx=Math.max(0,clean($('b'),4).length-1); renderMul(); };
+  $('n').oninput=()=>{ S.step=null; renderDiv(); };
+  $('d').oninput=()=>{ S.step=null; renderDiv(); };
+  $('tab-raiz').onclick=()=>setMode('raiz');
+  if(location.hash==='#raiz') setMode('raiz');
+  else if(location.hash==='#dividir') setMode('div');
+  else if(location.hash==='#conferir') setMode('chk');
+  else render();
+})();
+</script>
+
+</body></html>
